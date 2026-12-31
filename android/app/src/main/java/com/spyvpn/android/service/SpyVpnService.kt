@@ -435,34 +435,49 @@ class SpyVpnService : VpnService() {
     private fun startWatchdog(profile: ProxyProfile, settings: AppSettings) {
         watchdogJob?.cancel()
         watchdogJob = serviceScope.launch {
-            val intervalMs = settings.watchdogIntervalSec.coerceIn(3, 60) * 1000L
+            var activeProfile = profile
+            var consecutivePingFailures = 0
+            val intervalMs = settings.watchdogIntervalSec.coerceIn(10, 60) * 1000L
             while (isActive && !isStopping) {
                 delay(intervalMs)
                 val running = coreController?.isRunning == true
                 val pfdOk = tunInterface?.fileDescriptor?.valid() == true
-                val latency = LatencyTester.pingTcp(profile.address, profile.port, timeoutMs = 2000)
-                if (!running || !pfdOk || latency == null) {
-                    SpyLogger.w(TAG, "Watchdog: connection drop detected (${profile.address}), reconnecting immediately...")
-                    VpnStateHolder.updateState(ConnectionState.RECONNECTING)
-                    VpnStateHolder.incrementReconnectCount()
-                    updateNotification(getString(R.string.status_reconnecting))
-                    delay(400L)
-                    val nextProfile = pickBestReachableProfile(profile, settings)
-                    stopXrayCoreSafely()
-                    if (establishTun(nextProfile, settings)) {
-                        val fd = tunInterface?.fd ?: -1
-                        val cfg = XrayConfigBuilder.build(nextProfile, settings)
-                        runCatching { coreController?.startLoop(cfg, fd) }
-                        if (coreController?.isRunning == true) {
-                            VpnStateHolder.updateState(
-                                ConnectionState.CONNECTED,
-                                profileId = nextProfile.id,
-                                profileName = nextProfile.name,
-                                endpoint = "${nextProfile.address}:${nextProfile.port}"
-                            )
-                            updateNotification("${nextProfile.name} • ${nextProfile.protocol.displayName}")
-                            SpyLogger.i(TAG, "Watchdog recovered tunnel in <2s")
-                        }
+
+                if (running && pfdOk) {
+                    val latency = LatencyTester.pingTcp(activeProfile.address, activeProfile.port, timeoutMs = 3000)
+                    if (latency != null) {
+                        consecutivePingFailures = 0
+                        continue
+                    }
+                    consecutivePingFailures++
+                    SpyLogger.w(TAG, "Watchdog: probe ${consecutivePingFailures}/3 missed for ${activeProfile.address}")
+                    if (consecutivePingFailures < 3) {
+                        continue
+                    }
+                }
+
+                consecutivePingFailures = 0
+                SpyLogger.w(TAG, "Watchdog: connection drop confirmed (${activeProfile.address}), reconnecting...")
+                VpnStateHolder.updateState(ConnectionState.RECONNECTING)
+                VpnStateHolder.incrementReconnectCount()
+                updateNotification(getString(R.string.status_reconnecting))
+                delay(500L)
+                val nextProfile = pickBestReachableProfile(activeProfile, settings)
+                activeProfile = nextProfile
+                stopXrayCoreSafely()
+                if (establishTun(nextProfile, settings)) {
+                    val fd = tunInterface?.fd ?: -1
+                    val cfg = XrayConfigBuilder.build(nextProfile, settings)
+                    runCatching { coreController?.startLoop(cfg, fd) }
+                    if (coreController?.isRunning == true) {
+                        VpnStateHolder.updateState(
+                            ConnectionState.CONNECTED,
+                            profileId = nextProfile.id,
+                            profileName = nextProfile.name,
+                            endpoint = "${nextProfile.address}:${nextProfile.port}"
+                        )
+                        updateNotification("${nextProfile.name} • ${nextProfile.protocol.displayName}")
+                        SpyLogger.i(TAG, "Watchdog recovered tunnel (${nextProfile.name})")
                     }
                 }
             }
