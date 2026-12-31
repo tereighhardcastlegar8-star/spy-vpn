@@ -7,3 +7,4 @@
 **/assets/xray.exe
 .idea/
 *.iml
+**/*.jks
