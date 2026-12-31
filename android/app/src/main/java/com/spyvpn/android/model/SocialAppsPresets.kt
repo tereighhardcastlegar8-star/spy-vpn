@@ -22,11 +22,15 @@ object SocialAppsPresets {
         // Telegram
         "org.telegram.messenger",
         "org.telegram.messenger.web",
-        "org.thunderdog.challegram"
+        "org.thunderdog.challegram",
+        // Browsers & Google (so Antigravity & web links route via Xray rules)
+        "com.android.chrome",
+        "org.mozilla.firefox",
+        "com.google.android.googlequicksearchbox"
     )
 
     /**
-     * Domains & IP/domain rules for WhatsApp, YouTube, Facebook, Instagram, and Telegram.
+     * Domains & IP/domain rules for WhatsApp, YouTube, Facebook, Instagram, Telegram, and Google/Antigravity.
      */
     val domains: List<String> = listOf(
         // WhatsApp
@@ -54,7 +58,19 @@ object SocialAppsPresets {
         "domain:t.me",
         "domain:telegra.ph",
         "domain:tdesktop.com",
-        "domain:telesco.pe"
+        "domain:telesco.pe",
+        // Google & Antigravity AI
+        "domain:antigravity.google",
+        "domain:gemini.google.com",
+        "domain:aistudio.google.com",
+        "domain:ai.google.dev",
+        "domain:generativelanguage.googleapis.com",
+        "domain:alkalimakersuite-pa.clients6.google.com",
+        "domain:googleapis.com",
+        "domain:gstatic.com",
+        "domain:googleusercontent.com",
+        "domain:accounts.google.com",
+        "domain:google.com"
     )
 
     /**

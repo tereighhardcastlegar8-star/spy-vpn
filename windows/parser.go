@@ -447,6 +447,9 @@ func BuildXrayConfig(p ProxyProfile, settings AppSettings, socksPort, httpPort i
 					"domain:facebook.com", "domain:fb.com", "domain:fbcdn.net", "domain:fbsbx.com", "domain:messenger.com",
 					"domain:instagram.com", "domain:cdninstagram.com",
 					"domain:telegram.org", "domain:telegram.me", "domain:t.me", "domain:telegra.ph", "domain:tdesktop.com", "domain:telesco.pe",
+					"domain:antigravity.google", "domain:gemini.google.com", "domain:aistudio.google.com", "domain:ai.google.dev",
+					"domain:generativelanguage.googleapis.com", "domain:alkalimakersuite-pa.clients6.google.com",
+					"domain:googleapis.com", "domain:gstatic.com", "domain:googleusercontent.com", "domain:accounts.google.com", "domain:google.com",
 				},
 			},
 			map[string]any{
