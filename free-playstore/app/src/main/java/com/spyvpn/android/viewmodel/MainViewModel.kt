@@ -74,11 +74,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch {
-            val existingSubs = repository.subscriptionsFlow.firstOrNull().orEmpty()
-            val existingProfiles = repository.profilesFlow.firstOrNull().orEmpty()
-            if (existingSubs.isEmpty() && existingProfiles.isEmpty()) {
-                syncFreeVpsServers(silent = true)
-            }
+            syncFreeVpsServers(silent = true)
         }
     }
 
@@ -90,13 +86,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             runCatching {
                 val existingSub = repository.subscriptionsFlow.firstOrNull()
                     ?.firstOrNull { it.url == url }
-                if (existingSub != null) {
-                    refreshAllSubscriptions()
-                } else {
-                    addSubscription(com.spyvpn.android.network.VpsConfig.DEFAULT_VPS_SUB_NAME, url)
+                val targetSub = existingSub ?: Subscription(
+                    name = com.spyvpn.android.network.VpsConfig.DEFAULT_VPS_SUB_NAME,
+                    url = url
+                )
+                SubscriptionFetcher.fetch(targetSub).onSuccess { fetched ->
+                    if (fetched.profiles.isNotEmpty()) {
+                        val curSubs = repository.subscriptionsFlow.firstOrNull().orEmpty()
+                        val updatedSubs = if (existingSub != null) {
+                            curSubs.map { if (it.id == existingSub.id) fetched.subscription else it }
+                        } else {
+                            curSubs + fetched.subscription
+                        }
+                        val curProfiles = repository.profilesFlow.firstOrNull().orEmpty()
+                        val updatedProfiles = curProfiles.filterNot { it.subscriptionId == targetSub.id } + fetched.profiles
+                        repository.saveSubscriptions(updatedSubs)
+                        repository.saveProfiles(updatedProfiles)
+                        val curSelected = repository.selectedProfileIdFlow.firstOrNull()
+                        if (curSelected == null || updatedProfiles.none { it.id == curSelected }) {
+                            repository.setSelectedProfileId(fetched.profiles.first().id)
+                        }
+                        if (!silent) {
+                            _toastEvents.tryEmit("Synced ${fetched.profiles.size} VPS server(s)")
+                        }
+                    }
+                }.onFailure { err ->
+                    if (!silent) _toastEvents.tryEmit("Sync VPS failed: ${err.message}")
                 }
-            }.onFailure {
-                if (!silent) _toastEvents.tryEmit("Sync VPS failed: ${it.message}")
             }
             if (!silent) _isSyncingSubs.value = false
         }
