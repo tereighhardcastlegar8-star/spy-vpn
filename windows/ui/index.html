@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spy VPN — Windows</title>
+<style>
+  :root {
+    --bg: #0A0E17;
+    --surface: #121826;
+    --card: #182234;
+    --border: #26334D;
+    --cyan: #00E5FF;
+    --emerald: #00E676;
+    --amber: #FFB300;
+    --red: #FF5252;
+    --text: #F1F5F9;
+    --muted: #94A3B8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+  .header { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .brand h1 { font-size: 18px; color: var(--cyan); letter-spacing: 2px; font-weight: 800; }
+  .brand span { font-size: 10px; color: var(--muted); letter-spacing: 1px; }
+  .pill { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 5px 12px; font-size: 12px; cursor: pointer; color: var(--cyan); }
+  .content { flex: 1; padding: 18px; overflow-y: auto; padding-bottom: 78px; max-width: 560px; width: 100%; margin: 0 auto; }
+  .shield-wrap { display: flex; flex-direction: column; align-items: center; margin: 14px 0 20px; }
+  .shield-btn {
+    width: 156px; height: 156px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,229,255,0.22), var(--card));
+    border: 2px solid var(--cyan);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; transition: 0.25s; position: relative; color: var(--cyan);
+    box-shadow: 0 0 28px rgba(0,229,255,0.18);
+  }
+  .shield-btn.connected { border-color: var(--emerald); color: var(--emerald); background: radial-gradient(circle, rgba(0,230,118,0.22), var(--card)); box-shadow: 0 0 32px rgba(0,230,118,0.25); }
+  .shield-btn.connecting { border-color: var(--amber); color: var(--amber); }
+  .shield-btn:hover { transform: scale(1.03); }
+  .shield-icon { font-size: 38px; margin-bottom: 6px; }
+  .shield-label { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; }
+  .status-txt { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .status-txt.connected { color: var(--emerald); }
+  .error-box { margin-top: 10px; background: rgba(255,82,82,0.14); border: 1px solid rgba(255,82,82,0.5); color: var(--red); padding: 10px 12px; border-radius: 10px; font-size: 12px; width: 100%; word-break: break-word; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .card-title { font-size: 12px; color: var(--cyan); font-weight: 700; margin-bottom: 8px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; background: rgba(0,229,255,0.15); color: var(--cyan); border: 1px solid rgba(0,229,255,0.4); }
+  .lat { font-size: 11px; font-weight: 700; color: var(--emerald); }
+  .btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 9px 14px; border-radius: 10px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .btn-primary { background: var(--cyan); color: var(--bg); border-color: var(--cyan); }
+  .btn-danger { color: var(--red); border-color: rgba(255,82,82,0.4); }
+  input, textarea, select { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 10px; font-size: 13px; margin-bottom: 8px; }
+  .node-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .node-item.selected { background: var(--card); border-color: var(--cyan); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0; }
+  .nav button { background: none; border: none; color: var(--muted); font-size: 12px; cursor: pointer; padding: 6px 14px; border-radius: 10px; font-weight: 600; }
+  .nav button.active { color: var(--cyan); background: rgba(0,229,255,0.12); }
+  .logs { background: var(--bg); border-radius: 10px; padding: 10px; font-family: Consolas, monospace; font-size: 11px; max-height: 220px; overflow-y: auto; color: var(--muted); direction: ltr; text-align: left; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">
+      <h1>SPY VPN</h1>
+      <span>WINDOWS • XRAY CORE v26</span>
+    </div>
+    <button class="pill" onclick="toggleLang()" id="langBtn">EN / عربي</button>
+  </div>
+
+  <div class="content">
+    <!-- HOME TAB -->
+    <div id="tab-home">
+      <div class="shield-wrap">
+        <button class="shield-btn" id="shieldBtn" onclick="toggleConnect()">
+          <div class="shield-icon">🛡️</div>
+          <div class="shield-label" id="shieldLabel">CONNECT</div>
+        </button>
+        <div class="status-txt" id="statusText">غير متصل</div>
+        <div class="error-box hidden" id="errorBox"></div>
+      </div>
+
+      <div class="card" id="modeCard" onclick="toggleMode()" style="cursor:pointer;border-color:var(--cyan)">
+        <div class="row">
+          <div>
+            <div class="card-title" id="modeTitle" style="margin-bottom:4px">وضع تطبيقات التواصل فقط (VPN)</div>
+            <div id="modeSub" style="font-size:11px;color:var(--muted)">واتساب • يوتيوب • فيسبوك • انستغرام • تلجرام (والباقي مباشر)</div>
+          </div>
+          <span class="badge" id="modeBadge">SOCIAL</span>
+        </div>
+      </div>
+
+      <div class="card" onclick="switchTab('nodes')" style="cursor:pointer">
+        <div class="card-title" data-i18n="activeNode">السيرفر النشط</div>
+        <div id="activeNodeBox" style="font-size:13px;color:var(--muted)">لم يتم اختيار سيرفر</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" data-i18n="localPorts">منافذ النظام المحلية</div>
+        <div id="portsBox" style="font-size:12px;color:var(--muted)">System Proxy: Off</div>
+      </div>
+    </div>
+
+    <!-- NODES TAB -->
+    <div id="tab-nodes" class="hidden">
+      <div class="card">
+        <div class="card-title" data-i18n="importTitle">استيراد رابط سيرفر أو اشتراك</div>
+        <textarea id="importInput" rows="3" placeholder="vless://... أو vmess://... أو https://subscription-url"></textarea>
+        <div class="row">
+          <button class="btn btn-primary" onclick="importNodes()" data-i18n="importBtn">استيراد</button>
+          <button class="btn" onclick="pingAll()" data-i18n="pingBtn">فحص السرعة</button>
+        </div>
+      </div>
+      <div id="nodesList"></div>
+    </div>
+
+    <!-- SETTINGS TAB -->
+    <div id="tab-settings" class="hidden">
+      <div class="card">
+        <div class="card-title" data-i18n="stabilityTitle">إعدادات الاستقرار والنظام</div>
+        <label style="font-size:12px;color:var(--muted)">Routing Mode</label>
+        <select id="routingSelect" onchange="saveSettings()">
+          <option value="social_only">Social Apps Only (تواصل فقط + باقي مباشر)</option>
+          <option value="global">Global Proxy (VPN إلى كل شيء)</option>
+          <option value="bypass_lan">Bypass LAN (تجاوز الشبكة المحلية)</option>
+        </select>
+        <label style="font-size:12px;color:var(--muted)" data-i18n="dnsLbl">DNS</label>
+        <select id="dnsSelect" onchange="document.getElementById('dnsInput').value=this.value;saveSettings()">
+          <option value="94.140.14.14">AdGuard DNS (94.140.14.14)</option>
+          <option value="1.1.1.1">Cloudflare (1.1.1.1)</option>
+          <option value="8.8.8.8">Google (8.8.8.8)</option>
+          <option value="9.9.9.9">Quad9 (9.9.9.9)</option>
+        </select>
+        <div class="row" style="margin-bottom:8px">
+          <input id="dnsInput" placeholder="94.140.14.14" style="margin:0;flex:1">
+          <button class="btn btn-primary" onclick="saveSettings()">DNS OK</button>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0">
+          <input type="checkbox" id="adBlockChk" style="width:auto;margin:0" onchange="saveSettings()">
+          <span data-i18n="adBlockLbl">حجب الإعلانات (AdBlock)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0">
+          <input type="checkbox" id="sysProxyChk" style="width:auto;margin:0" onchange="saveSettings()">
+          <span data-i18n="sysProxyLbl">تفعيل بروكسي ويندوز تلقائياً عند الاتصال</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0">
+          <input type="checkbox" id="watchdogChk" style="width:auto;margin:0" onchange="saveSettings()">
+          <span data-i18n="watchdogLbl">إعادة الاتصال التلقائي (Watchdog)</span>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Diagnostic Logs</div>
+        <div class="logs" id="logsBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="active" id="nav-home" onclick="switchTab('home')" data-i18n="navHome">الحماية</button>
+    <button id="nav-nodes" onclick="switchTab('nodes')" data-i18n="navNodes">السيرفرات</button>
+    <button id="nav-settings" onclick="switchTab('settings')" data-i18n="navSettings">الاستقرار</button>
+  </div>
+
+<script>
+let appData = null;
+
+function switchTab(tab) {
+  ['home', 'nodes', 'settings'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+    document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+  });
+}
+
+async function fetchState() {
+  const res = await fetch('/api/state');
+  appData = await res.json();
+  render();
+}
+
+function render() {
+  if (!appData) return;
+  const { state, status, logs } = appData;
+  const lang = state.settings?.language || 'ar';
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = lang;
+
+  const btn = document.getElementById('shieldBtn');
+  const lbl = document.getElementById('shieldLabel');
+  const stTxt = document.getElementById('statusText');
+  btn.className = 'shield-btn ' + (status.state === 'connected' ? 'connected' : status.state === 'connecting' || status.state === 'reconnecting' ? 'connecting' : '');
+  stTxt.className = 'status-txt ' + (status.state === 'connected' ? 'connected' : '');
+
+  if (status.state === 'connected') {
+    lbl.textContent = 'ACTIVE';
+    stTxt.textContent = lang === 'ar' ? 'محمي • متصل بنجاح' : 'Protected • Connected';
+  } else if (status.state === 'connecting') {
+    lbl.textContent = 'LINKING';
+    stTxt.textContent = lang === 'ar' ? 'جاري الاتصال...' : 'Connecting...';
+  } else if (status.state === 'reconnecting') {
+    lbl.textContent = 'WATCHDOG';
+    stTxt.textContent = lang === 'ar' ? 'إعادة الاتصال التلقائي...' : 'Watchdog Reconnecting...';
+  } else {
+    lbl.textContent = 'CONNECT';
+    stTxt.textContent = lang === 'ar' ? 'غير متصل' : 'Disconnected';
+  }
+
+  const errBox = document.getElementById('errorBox');
+  if (status.lastError) {
+    errBox.textContent = status.lastError;
+    errBox.classList.remove('hidden');
+  } else {
+    errBox.classList.add('hidden');
+  }
+
+  const profiles = state.profiles || [];
+  const selected = profiles.find(p => p.id === state.selectedProfileId) || profiles[0];
+  const activeBox = document.getElementById('activeNodeBox');
+  if (selected) {
+    activeBox.innerHTML = `<div class="row"><strong>${esc(selected.name)}</strong><span class="badge">${esc(selected.protocol)}</span></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">${esc(selected.address)}:${selected.port}</div>`;
+  } else {
+    activeBox.textContent = lang === 'ar' ? 'لم يتم اختيار سيرفر — اضغط لاستيراد رابط' : 'No node selected — tap to import';
+  }
+
+  const portsBox = document.getElementById('portsBox');
+  portsBox.textContent = status.state === 'connected'
+    ? `HTTP Proxy: 127.0.0.1:${status.httpPort} • SOCKS5: 127.0.0.1:${status.socksPort}`
+    : 'System Proxy: Off';
+
+  const list = document.getElementById('nodesList');
+  list.innerHTML = profiles.map(p => `
+    <div class="node-item ${selected && p.id === selected.id ? 'selected' : ''}" onclick="selectNode('${p.id}')">
+      <div>
+        <span class="badge">${esc(p.protocol)}</span>
+        <strong style="margin:0 6px;font-size:13px">${esc(p.name)}</strong>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">${esc(p.address)}:${p.port}</div>
+      </div>
+      <div class="row">
+        <span class="lat">${p.latencyMs ? p.latencyMs + ' ms' : '--'}</span>
+        <button class="btn btn-danger" onclick="event.stopPropagation();deleteNode('${p.id}')">✕</button>
+      </div>
+    </div>
+  `).join('');
+
+  const mode = state.settings?.routingMode || 'social_only';
+  const modeCard = document.getElementById('modeCard');
+  const modeTitle = document.getElementById('modeTitle');
+  const modeSub = document.getElementById('modeSub');
+  const modeBadge = document.getElementById('modeBadge');
+  if (mode === 'social_only') {
+    modeCard.style.borderColor = 'var(--cyan)';
+    modeTitle.style.color = 'var(--cyan)';
+    modeTitle.textContent = lang === 'ar' ? 'وضع تطبيقات التواصل فقط (VPN)' : 'Social Apps Only (VPN)';
+    modeSub.textContent = lang === 'ar' ? 'واتساب • يوتيوب • فيسبوك • انستغرام • تلجرام (والباقي مباشر)' : 'WhatsApp • YouTube • Facebook • Instagram • Telegram (Rest Direct)';
+    modeBadge.textContent = 'SOCIAL';
+  } else {
+    modeCard.style.borderColor = 'var(--emerald)';
+    modeTitle.style.color = 'var(--emerald)';
+    modeTitle.textContent = lang === 'ar' ? 'وضع الكل • VPN شامل' : 'Full VPN • All Traffic';
+    modeSub.textContent = lang === 'ar' ? 'كل التطبيقات والمواقع تمر عبر السيرفر — اضغط للتبديل' : 'All apps & sites routed via VPN — Tap to switch';
+    modeBadge.textContent = 'ALL';
+  }
+
+  document.getElementById('routingSelect').value = mode;
+  document.getElementById('dnsInput').value = state.settings.primaryDns || '94.140.14.14';
+  document.getElementById('adBlockChk').checked = state.settings.blockAds !== false;
+  document.getElementById('sysProxyChk').checked = !!state.settings.systemProxyEnabled;
+  document.getElementById('watchdogChk').checked = !!state.settings.autoReconnect;
+
+  const i18n = {
+    ar: { navHome: 'الحماية', navNodes: 'السيرفرات', navSettings: 'الاستقرار', activeNode: 'السيرفر النشط', adBlockLbl: 'حجب الإعلانات (AdBlock)', sysProxyLbl: 'تفعيل بروكسي ويندوز تلقائياً عند الاتصال', watchdogLbl: 'إعادة الاتصال التلقائي (Watchdog)' },
+    ru: { navHome: 'Защита', navNodes: 'Серверы', navSettings: 'Настройки', activeNode: 'Активный сервер', adBlockLbl: 'Блокировка рекламы (AdBlock)', sysProxyLbl: 'Автопрокси Windows при подключении', watchdogLbl: 'Автопереподключение (Watchdog)' },
+    en: { navHome: 'Shield', navNodes: 'Nodes', navSettings: 'Stability', activeNode: 'Active Node', adBlockLbl: 'Block Ads (AdBlock)', sysProxyLbl: 'Enable Windows System Proxy', watchdogLbl: 'Auto-Reconnect (Watchdog)' }
+  }[lang] || {};
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (i18n[k]) el.textContent = i18n[k];
+  });
+  document.getElementById('langBtn').textContent = lang === 'ar' ? 'العربية ⇄ RU/EN' : lang === 'ru' ? 'Русский ⇄ EN/AR' : 'English ⇄ AR/RU';
+
+  const logsBox = document.getElementById('logsBox');
+  logsBox.innerHTML = (logs || []).slice().reverse().map(l => `<div>[${esc(l.time)}] ${esc(l.level)}: ${esc(l.message)}</div>`).join('');
+}
+
+async function toggleMode() {
+  await fetch('/api/toggle-mode', { method: 'POST' });
+  await fetchState();
+}
+
+async function toggleConnect() {
+  const isUp = appData?.status?.state === 'connected' || appData?.status?.state === 'connecting';
+  await fetch(isUp ? '/api/disconnect' : '/api/connect', { method: 'POST' });
+  await fetchState();
+}
+
+async function importNodes() {
+  const text = document.getElementById('importInput').value.trim();
+  if (!text) return;
+  const res = await fetch('/api/import', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ text }) });
+  if (!res.ok) alert(await res.text());
+  document.getElementById('importInput').value = '';
+  await fetchState();
+}
+
+async function selectNode(id) {
+  await fetch('/api/select', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id }) });
+  await fetchState();
+}
+
+async function deleteNode(id) {
+  await fetch('/api/delete', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id }) });
+  await fetchState();
+}
+
+async function pingAll() {
+  await fetch('/api/ping', { method: 'POST' });
+  await fetchState();
+}
+
+async function saveSettings() {
+  const s = { ...appData.state.settings };
+  s.routingMode = document.getElementById('routingSelect').value;
+  s.primaryDns = document.getElementById('dnsInput').value.trim() || '94.140.14.14';
+  s.blockAds = document.getElementById('adBlockChk').checked;
+  s.systemProxyEnabled = document.getElementById('sysProxyChk').checked;
+  s.autoReconnect = document.getElementById('watchdogChk').checked;
+  await fetch('/api/settings', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(s) });
+  await fetchState();
+}
+
+async function toggleLang() {
+  const s = { ...appData.state.settings };
+  s.language = s.language === 'ar' ? 'ru' : s.language === 'ru' ? 'en' : 'ar';
+  await fetch('/api/settings', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(s) });
+  await fetchState();
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+fetchState();
+setInterval(fetchState, 2000);
+</script>
+</body>
+</html>

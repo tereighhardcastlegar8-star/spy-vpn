@@ -1,0 +1,9 @@
+**/build/
+**/.gradle/
+**/local.properties
+**/*.apk
+**/*.aab
+**/libs/*.aar
+**/assets/xray.exe
+.idea/
+*.iml

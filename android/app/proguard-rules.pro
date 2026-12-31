@@ -1,0 +1,2 @@
+-keep class com.spyvpn.android.model.** { *; }
+-keepattributes *Annotation*
